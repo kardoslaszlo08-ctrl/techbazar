@@ -1,7 +1,7 @@
 import React from 'react'
 import { useContext } from 'react'
 import { useState } from 'react'
-import { Navigate, useNavigate } from 'react-router'
+import { Link, Navigate, useNavigate } from 'react-router'
 import { RiUser3Fill } from "react-icons/ri"
 import Swal from 'sweetalert2'
 import { UserContext } from '../context/UserContext'
@@ -50,6 +50,8 @@ export const UserProfile = () => {
         <p>Email cím: {user.email}</p>
         {user.photoURL ? <img alt="user" src={user.photoURL} referrerPolicy="no-referrer" className="rounded-full size-24 object-cover" /> : <RiUser3Fill className="size-24" />}
       </div>
+
+      <Link to="/my-products" className="btn btn-primary btn-outline w-full">Hirdetéseim kezelése</Link>
 
       <form onSubmit={handleSubmit} className="bg-white rounded-xl shadow p-6 space-y-4">
         <label className="label">Új profilkép</label>

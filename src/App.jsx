@@ -7,6 +7,9 @@ import { Login } from './pages/Login'
 import { AddProduct } from './pages/AddProduct'
 import { UserProfile } from './pages/UserProfile'
 import { uploadCateg } from './temp/uploadCateg'
+import { EditProduct } from './components/EditProduct'
+import { MyProducts } from './pages/MyProducts'
+
 
 const myRouter = createBrowserRouter([{
   path: '/',
@@ -19,7 +22,10 @@ const myRouter = createBrowserRouter([{
       element: <ProtectedRoute />,
       children: [
         { path: 'add-product', element: <AddProduct /> },
+        { path: 'edit-product/:id', element: <EditProduct /> },
+        { path: 'my-products', element: <MyProducts /> },
         { path: 'profile', element: <UserProfile /> },
+        
       ]
     }
   ]

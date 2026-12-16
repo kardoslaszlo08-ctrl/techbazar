@@ -1,18 +1,23 @@
 import { useContext, useEffect, useState } from "react"
 import { Link } from "react-router"
+import Swal from "sweetalert2"
 import { UserContext } from "../context/UserContext"
-import { getUserById } from "../api"
+import { getUserById, sendMessage } from "../api"
 
 export const ProductModal = ({ product, categoryName, conditionName, onClose }) => {
   const { user, isLoggedIn } = useContext(UserContext)
   const [seller, setSeller] = useState(null)
   const [sellerLoading, setSellerLoading] = useState(false)
   const [activeIndex, setActiveIndex] = useState(0)
+  const [composing, setComposing] = useState(false)
+  const [message, setMessage] = useState("")
+  const [sending, setSending] = useState(false)
 
   const images = product.images || []
   const isOwn = user?.uid === product.uid
   const postedAt = product.createdAt?.toDate?.().toLocaleDateString("hu-HU")
 
+  // az eladó adatait csak bejelentkezett felhasználónak töltjük le:
   useEffect(() => {
     if (!isLoggedIn) return
     let cancelled = false
@@ -26,15 +31,41 @@ export const ProductModal = ({ product, categoryName, conditionName, onClose }) 
     return () => { cancelled = true }
   }, [isLoggedIn, product.uid])
 
+  // bezárás Escape-pel:
   useEffect(() => {
     const onKey = (e) => e.key === "Escape" && onClose()
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
   }, [onClose])
 
-  const mailto = seller?.email
-    ? `mailto:${seller.email}?subject=${encodeURIComponent(`Érdekel: ${product.product_name}`)}&body=${encodeURIComponent(`Szia!\n\nÉrdeklődöm a(z) "${product.product_name}" hirdetésed iránt.\n`)}`
-    : null
+  // üzenet elküldése az eladónak:
+  const handleSend = async (e) => {
+    e.preventDefault()
+    if (!message.trim()) return
+    setSending(true)
+    try {
+      await sendMessage({
+        to: seller.email,
+        fromName: user.displayName,
+        fromEmail: user.email,
+        productName: product.product_name,
+        message: message.trim(),
+      })
+      await Swal.fire({
+        icon: "success",
+        title: "Az üzenet elküldve!",
+        timer: 2000,
+        timerProgressBar: true,
+        showConfirmButton: false,
+      })
+      onClose()
+    } catch (error) {
+      console.log(error)
+      Swal.fire({ icon: "error", title: "Az üzenetet nem sikerült elküldeni." })
+    } finally {
+      setSending(false)
+    }
+  }
 
   return (
     <div className="modal modal-open" onClick={onClose}>
@@ -90,22 +121,48 @@ export const ProductModal = ({ product, categoryName, conditionName, onClose }) 
         ) : !seller ? (
           <p className="text-gray-600">Az eladó adatai nem érhetők el.</p>
         ) : (
-          <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-            <div className="flex items-center gap-3 flex-1">
-              <div className="avatar">
-                <div className="w-12 rounded-full bg-base-200">
-                  {seller.photo && <img src={seller.photo} alt={seller.name} referrerPolicy="no-referrer" />}
+          <div className="space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+              <div className="flex items-center gap-3 flex-1">
+                <div className="avatar">
+                  <div className="w-12 rounded-full bg-base-200">
+                    {seller.photo && <img src={seller.photo} alt={seller.name} referrerPolicy="no-referrer" />}
+                  </div>
+                </div>
+                <div>
+                  <p className="font-bold">{seller.name}</p>
+                  <p className="text-sm text-gray-600">{seller.email}</p>
                 </div>
               </div>
-              <div>
-                <p className="font-bold">{seller.name}</p>
-                <p className="text-sm text-gray-600">{seller.email}</p>
-              </div>
+              {isOwn ? (
+                <span className="badge badge-info">Ez a te hirdetésed</span>
+              ) : (
+                !composing && (
+                  <button className="btn btn-primary" onClick={() => setComposing(true)}>E-mail küldése</button>
+                )
+              )}
             </div>
-            {isOwn ? (
-              <span className="badge badge-info">Ez a te hirdetésed</span>
-            ) : (
-              mailto && <a href={mailto} className="btn btn-primary">E-mail küldése</a>
+
+            {composing && !isOwn && (
+              <form onSubmit={handleSend} className="space-y-2">
+                <p className="text-sm text-gray-600">
+                  Címzett: <b>{seller.name}</b> · A választ erre a címre kapod: {user.email}
+                </p>
+                <textarea
+                  className="textarea w-full h-32"
+                  placeholder={`Szia! Érdeklődöm a(z) "${product.product_name}" hirdetésed iránt...`}
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  maxLength={1000}
+                  required
+                />
+                <div className="flex justify-end gap-2">
+                  <button type="button" className="btn btn-ghost" onClick={() => setComposing(false)} disabled={sending}>Mégse</button>
+                  <button type="submit" className="btn btn-primary" disabled={sending || !message.trim()}>
+                    {sending ? <span className="loading loading-spinner loading-sm"></span> : "Üzenet küldése"}
+                  </button>
+                </div>
+              </form>
             )}
           </div>
         )}

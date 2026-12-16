@@ -1,6 +1,7 @@
 import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, query, serverTimestamp, setDoc, updateDoc, where } from "firebase/firestore"
 import { db } from "./firebase"
 import { deleteImage } from "./cloudinaryUtils"
+import emailjs from "@emailjs/browser"
 
 //új avatar mentése, a régi kép törlése:
 export const updateAvatar = async (uid, public_id) => {
@@ -115,4 +116,50 @@ export const getUserById = async (uid) => {
         console.log(error.message)
         return null
     }
+}
+//üzenet küldése a hirdetőnek (EmailJS):
+export const sendMessage = async ({ to, fromName, fromEmail, productName, message }) => {
+    return emailjs.send(
+        import.meta.env.VITE_EMAILJS_SERVICE_ID,
+        import.meta.env.VITE_EMAILJS_TEMPLATE_ID,
+        {
+            to_email: to,
+            from_name: fromName || "Valaki",
+            from_email: fromEmail,
+            reply_to: fromEmail,
+            product_name: productName,
+            message,
+        },
+        { publicKey: import.meta.env.VITE_EMAILJS_PUBLIC_KEY }
+    )
+}
+//egy termék lekérése azonosító alapján:
+export const getProductById = async (id) => {
+    try {
+        const snap = await getDoc(doc(db, "products", id))
+        return snap.exists() ? { id: snap.id, ...snap.data() } : null
+    } catch (error) {
+        console.log(error.message)
+        return null
+    }
+}
+
+//termék módosítása (hibát dob, hogy a hívó tudja, sikerült-e):
+export const updateProduct = async (id, data) => {
+    await updateDoc(doc(db, "products", id), { ...data, updatedAt: serverTimestamp() })
+}
+//a bejelentkezett felhasználó saját hirdetései, valós időben:
+export const getMyProductsRealtime = (uid, callback) => {
+    const myQuery = query(collection(db, "products"), where("uid", "==", uid))
+    return onSnapshot(myQuery, (snapshot) => {
+        const list = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))
+        callback(list)
+    })
+}
+
+//hirdetés törlése a képeivel együtt (hibát dob, ha a dokumentum törlése nem sikerül):
+export const deleteProduct = async (product) => {
+    await deleteDoc(doc(db, "products", product.id))
+    //a képeket csak a sikeres törlés után távolítjuk el a Cloudinaryból:
+    await Promise.allSettled((product.images || []).map(img => deleteImage(img.public_id)))
 }

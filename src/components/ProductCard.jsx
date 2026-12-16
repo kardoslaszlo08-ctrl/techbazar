@@ -1,16 +1,20 @@
 import { useContext, useState } from "react"
+import { Link } from "react-router"
 import { CategContext } from "../context/CategContext"
 import { CondContext } from "../context/CondContext"
+import { UserContext } from "../context/UserContext"
 import { ProductImages } from "./ProductImages"
 import { ProductModal } from "./ProductModal"
 
 export const ProductCard = ({ product }) => {
   const { categories } = useContext(CategContext)
   const { conditions } = useContext(CondContext)
+  const { user } = useContext(UserContext)
   const [open, setOpen] = useState(false)
 
   const categoryName = categories?.find(c => c.id === product.category_id)?.name
   const conditionName = conditions?.find(c => c.id === product.condition_id)?.name
+  const isOwn = user?.uid === product.uid
 
   return (
     <div className="bg-white rounded-xl shadow p-4 h-full flex flex-col">
@@ -26,7 +30,12 @@ export const ProductCard = ({ product }) => {
           {categoryName && <span className="badge badge-outline">{categoryName}</span>}
           {conditionName && <span className="badge badge-outline">{conditionName}</span>}
         </div>
-        <button className="btn btn-primary btn-sm w-full" onClick={() => setOpen(true)}>Érdekel</button>
+        <div className="flex gap-2">
+          <button className="btn btn-primary btn-sm flex-1" onClick={() => setOpen(true)}>Érdekel</button>
+          {isOwn && (
+            <Link to={`/edit-product/${product.id}`} className="btn btn-outline btn-sm flex-1">Szerkesztés</Link>
+          )}
+        </div>
       </div>
 
       {open && (

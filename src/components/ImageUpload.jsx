@@ -2,12 +2,14 @@ import { useEffect, useState } from "react";
 import { useDropzone } from "react-dropzone";
 import { MdDeleteForever } from "react-icons/md";
 
-export const ImageUpload = ({ images, setImages }) => {
+export const ImageUpload = ({ images, setImages, max = 5 }) => {
     const [previews, setPreviews] = useState([]);
 
+    // Előnézeti képek létrehozása
     useEffect(() => {
         const imagePreviews = images.map(file => ({ file, url: URL.createObjectURL(file) }));
         setPreviews(imagePreviews);
+        // Ideiglenes URL-ek felszabadítása
         return () => {
             imagePreviews.forEach(image => URL.revokeObjectURL(image.url));
         };
@@ -15,10 +17,10 @@ export const ImageUpload = ({ images, setImages }) => {
 
     const { getRootProps, getInputProps, isDragActive } = useDropzone({
         accept: { "image/*": [".jpg", ".jpeg", ".png", ".webp"] },
-        maxSize: 1024 * 1024, 
-        maxFiles: 5 - images.length,
-        onDrop: acceptedFiles => setImages([...images, ...acceptedFiles].slice(0, 5)),
-        disabled: images.length >= 5
+        maxSize: 1024 * 1024, // max 1MB
+        maxFiles: max - images.length,
+        onDrop: acceptedFiles => setImages([...images, ...acceptedFiles].slice(0, max)),
+        disabled: images.length >= max
     });
 
     const removeImage = (index) => setImages(images.filter((file, i) => i !== index));
@@ -29,7 +31,7 @@ export const ImageUpload = ({ images, setImages }) => {
                 {...getRootProps()}
                 className={`border-2 border-dashed rounded-xl p-8 text-center cursor-pointer
                     ${isDragActive ? "border-primary bg-primary/10" : "border-base-300"}
-                    ${images.length >= 5 ? "opacity-50 cursor-not-allowed" : ""}`}
+                    ${images.length >= max ? "opacity-50 cursor-not-allowed" : ""}`}
             >
                 <input {...getInputProps()} />
                 <p className="text-lg">
@@ -37,7 +39,7 @@ export const ImageUpload = ({ images, setImages }) => {
                         ? "Engedd el a képeket!"
                         : "Húzd ide a képeket, vagy kattints a kiválasztáshoz!"}
                 </p>
-                <p className="text-sm text-base-content/60 mt-2">JPG, PNG, WEBP - maximum 5 kép, képenként 1 MB</p>
+                <p className="text-sm text-base-content/60 mt-2">JPG, PNG, WEBP - képenként 1 MB</p>
             </div>
 
             {previews.length > 0 && (
@@ -61,7 +63,7 @@ export const ImageUpload = ({ images, setImages }) => {
                 </div>
             )}
 
-            <p className="text-sm text-base-content/60">Kiválasztott képek: {images.length}/5</p>
+            <p className="text-sm text-base-content/60">Új képek: {images.length}/{max}</p>
         </div>
     );
 };
